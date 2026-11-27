@@ -1,0 +1,543 @@
+{
+  "entities": {
+    "MemberProfile": {
+      "title": "MemberProfile",
+      "description": "Collector profile with anonymous Member Code ID, learned affinities, favorite venues, linked storefront apps, and location privacy preferences (no PII).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this profile."
+        },
+        "memberCodeId": {
+          "type": "string",
+          "description": "Anonymous public collector identifier such as TG-8419."
+        },
+        "displayHandle": {
+          "type": "string",
+          "description": "Optional chosen display alias."
+        },
+        "locationPrivacyMode": {
+          "type": "string",
+          "enum": ["ZONE_ONLY", "EXACT_VENUE", "HIDDEN"],
+          "description": "Member-chosen default location sharing precision."
+        },
+        "preferredZone": {
+          "type": "string",
+          "description": "General neighborhood or market corridor label."
+        },
+        "likes": {
+          "type": "array",
+          "description": "Explicitly liked collectible categories and styles."
+        },
+        "favoriteStores": {
+          "type": "array",
+          "description": "Thrift stores and vintage shops followed by the member."
+        },
+        "fleaMarkets": {
+          "type": "array",
+          "description": "Regular flea markets and antique fairs followed by the member."
+        },
+        "learnedAffinities": {
+          "type": "object",
+          "description": "Map of category/tag keywords to learned interest weight scores."
+        },
+        "linkedApps": {
+          "type": "array",
+          "description": "Validated external resale storefront handles or marketplace links."
+        },
+        "alertsEnabled": {
+          "type": "boolean",
+          "description": "Whether real-time area match alerts are active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "memberCodeId",
+        "locationPrivacyMode",
+        "preferredZone",
+        "likes",
+        "favoriteStores",
+        "fleaMarkets",
+        "learnedAffinities",
+        "linkedApps",
+        "alertsEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WishlistRule": {
+      "title": "WishlistRule",
+      "description": "Member-defined wishlist matcher for area scan and for-sale alerts.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "keyword": {
+          "type": "string",
+          "description": "Primary search keyword or brand pattern to alert on."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Desired item tags (e.g. Pyrex, Butterprint, Single Stitch, 14k) matched against live scans and area alerts."
+        },
+        "category": {
+          "type": "string",
+          "description": "Collectible category filter."
+        },
+        "maxPrice": {
+          "type": "number",
+          "description": "Maximum target price threshold."
+        },
+        "preferredFulfillment": {
+          "type": "string",
+          "enum": ["ANY", "LOCAL_PICKUP", "BLIND_PO_SHIPPING"],
+          "description": "Preferred delivery or pickup preference."
+        },
+        "notifyEnabled": {
+          "type": "boolean",
+          "description": "Whether incoming area matches trigger alerts."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "keyword",
+        "category",
+        "maxPrice",
+        "preferredFulfillment",
+        "notifyEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AreaAlert": {
+      "title": "AreaAlert",
+      "description": "Logged scanned find or member for-sale listing broadcasted with member-choice privacy.",
+      "type": "object",
+      "properties": {
+        "finderUid": {
+          "type": "string",
+          "description": "Firebase UID of the scanning/selling member."
+        },
+        "finderCodeId": {
+          "type": "string",
+          "description": "Anonymous Member Code ID of the finder/seller."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["AREA_MEMBERS", "PRIVATE"],
+          "description": "Whether alert is shared with area members or private."
+        },
+        "itemName": {
+          "type": "string",
+          "description": "Item title."
+        },
+        "brand": {
+          "type": "string",
+          "description": "Maker or brand."
+        },
+        "category": {
+          "type": "string",
+          "description": "Collectible category."
+        },
+        "estimatedPrice": {
+          "type": "number",
+          "description": "Appraised market price."
+        },
+        "askingPrice": {
+          "type": "number",
+          "description": "Member asking price if for sale."
+        },
+        "isForSale": {
+          "type": "boolean",
+          "description": "True if listed for member purchase/negotiation."
+        },
+        "rarityScore": {
+          "type": "number",
+          "description": "Rarity rating from 0 to 100."
+        },
+        "venueType": {
+          "type": "string",
+          "enum": ["LOCAL_SHOP", "YARD_SALE", "CURB_PICKUP", "FLEA_MARKET", "BLIND_SHIPPING"],
+          "description": "Type of local venue or mail-only option."
+        },
+        "venueName": {
+          "type": "string",
+          "description": "Shop, flea market, or sale title when shared."
+        },
+        "locationPrivacyMode": {
+          "type": "string",
+          "enum": ["EXACT_VENUE", "ZONE_ONLY", "HIDDEN"],
+          "description": "Member-choice spatial privacy mode."
+        },
+        "areaZoneLabel": {
+          "type": "string",
+          "description": "Neighborhood zone or blind P.O. shield label."
+        },
+        "mapX": {
+          "type": "number",
+          "description": "Normalized cartographic X coordinate (0..1)."
+        },
+        "mapY": {
+          "type": "number",
+          "description": "Normalized cartographic Y coordinate (0..1)."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "Coarse latitude if shared; 0 if hidden."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Coarse longitude if shared; 0 if hidden."
+        },
+        "preExistingDamageNotes": {
+          "type": "string",
+          "description": "Recorded pre-existing damage notes for dispute & insurance baseline."
+        },
+        "damageLoggedMillis": {
+          "type": "integer",
+          "description": "Epoch millis when damage was recorded."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "NEGOTIATING", "CLAIMED", "ARCHIVED"],
+          "description": "Current availability status."
+        },
+        "linkedListingUrl": {
+          "type": "string",
+          "description": "Optional linked marketplace app URL or handle."
+        },
+        "keywords": {
+          "type": "array",
+          "description": "Normalized search/match tags (up to 10)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "finderUid",
+        "finderCodeId",
+        "visibility",
+        "itemName",
+        "brand",
+        "category",
+        "estimatedPrice",
+        "askingPrice",
+        "isForSale",
+        "rarityScore",
+        "venueType",
+        "venueName",
+        "locationPrivacyMode",
+        "areaZoneLabel",
+        "mapX",
+        "mapY",
+        "latitude",
+        "longitude",
+        "preExistingDamageNotes",
+        "damageLoggedMillis",
+        "status",
+        "linkedListingUrl",
+        "keywords",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NegotiationThread": {
+      "title": "NegotiationThread",
+      "description": "Two-party chat and price negotiation session tied to an area alert, with pre-existing damage and blind shipping / notary terms.",
+      "type": "object",
+      "properties": {
+        "alertId": { "type": "string" },
+        "itemTitle": { "type": "string" },
+        "sellerUid": { "type": "string" },
+        "sellerCodeId": { "type": "string" },
+        "buyerUid": { "type": "string" },
+        "buyerCodeId": { "type": "string" },
+        "participantUids": { "type": "array" },
+        "askingPrice": { "type": "number" },
+        "currentOfferPrice": { "type": "number" },
+        "lastOfferByUid": { "type": "string" },
+        "agreedPrice": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "OFFER_PENDING", "AGREED", "IN_ESCROW", "DECLINED"]
+        },
+        "fulfillmentMethod": {
+          "type": "string",
+          "enum": ["LOCAL_PICKUP", "BLIND_PO_SHIPPING", "LOCAL_PARTNER_DELIVERY"]
+        },
+        "shippingInsuranceRequested": { "type": "boolean" },
+        "localShippingPartner": { "type": "string" },
+        "notaryRequested": { "type": "boolean" },
+        "localNotaryPartner": { "type": "string" },
+        "preExistingDamageNotes": { "type": "string" },
+        "damageAcknowledgedByBuyer": { "type": "boolean" },
+        "damageAcknowledgedBySeller": { "type": "boolean" },
+        "lastMessagePreview": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "alertId",
+        "itemTitle",
+        "sellerUid",
+        "sellerCodeId",
+        "buyerUid",
+        "buyerCodeId",
+        "participantUids",
+        "askingPrice",
+        "currentOfferPrice",
+        "lastOfferByUid",
+        "agreedPrice",
+        "status",
+        "fulfillmentMethod",
+        "shippingInsuranceRequested",
+        "localShippingPartner",
+        "notaryRequested",
+        "localNotaryPartner",
+        "preExistingDamageNotes",
+        "damageAcknowledgedByBuyer",
+        "damageAcknowledgedBySeller",
+        "lastMessagePreview",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NegotiationMessage": {
+      "title": "NegotiationMessage",
+      "description": "Immutable message or structured offer inside a negotiation thread.",
+      "type": "object",
+      "properties": {
+        "negotiationId": { "type": "string" },
+        "participantUids": { "type": "array" },
+        "senderUid": { "type": "string" },
+        "senderCodeId": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": ["TEXT", "OFFER", "COUNTER_OFFER", "SYSTEM_AGREEMENT"]
+        },
+        "text": { "type": "string" },
+        "offerAmount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "negotiationId",
+        "participantUids",
+        "senderUid",
+        "senderCodeId",
+        "type",
+        "text",
+        "offerAmount",
+        "createdAt"
+      ]
+    },
+    "PriceDropAlert": {
+      "title": "PriceDropAlert",
+      "description": "User-defined market valuation threshold monitor tied to FCM push notifications for a scanned collectible.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "itemName": { "type": "string" },
+        "brand": { "type": "string" },
+        "category": { "type": "string" },
+        "baselineMarketValue": { "type": "number" },
+        "currentMarketValue": { "type": "number" },
+        "targetThresholdPrice": { "type": "number" },
+        "fcmToken": { "type": "string" },
+        "fcmTopic": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "triggered": { "type": "boolean" },
+        "triggeredCount": { "type": "integer" },
+        "status": {
+          "type": "string",
+          "enum": ["MONITORING", "THRESHOLD_HIT", "PAUSED"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "itemName",
+        "brand",
+        "category",
+        "baselineMarketValue",
+        "currentMarketValue",
+        "targetThresholdPrice",
+        "fcmToken",
+        "fcmTopic",
+        "enabled",
+        "triggered",
+        "triggeredCount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FcmDeviceToken": {
+      "title": "FcmDeviceToken",
+      "description": "Device Firebase Cloud Messaging registration token stored per member.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "token": { "type": "string" },
+        "platform": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "token",
+        "platform",
+        "updatedAt"
+      ]
+    },
+    "CollectorCollection": {
+      "title": "CollectorCollection",
+      "description": "Named collector set linked to owned Haul and Local Scan Log pieces with target slots, wishlist sync, and completion uplift valuation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "collectionName": { "type": "string" },
+        "category": { "type": "string" },
+        "eraOrMaker": { "type": "string" },
+        "targetSlotLabels": { "type": "array" },
+        "ownedPieces": { "type": "array" },
+        "estimatedSumOfParts": { "type": "number" },
+        "estimatedCompleteSetValue": { "type": "number" },
+        "completionUpliftAmount": { "type": "number" },
+        "completionUpliftPercent": { "type": "number" },
+        "projectedRoiPercent": { "type": "number" },
+        "syncMissingToWishlist": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "collectionName",
+        "category",
+        "eraOrMaker",
+        "targetSlotLabels",
+        "ownedPieces",
+        "estimatedSumOfParts",
+        "estimatedCompleteSetValue",
+        "completionUpliftAmount",
+        "completionUpliftPercent",
+        "projectedRoiPercent",
+        "syncMissingToWishlist",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RefurbishShopListing": {
+      "title": "RefurbishShopListing",
+      "description": "Local restoration and refurbish shop partner listing with specialties, rates, turnaround, and partnership commission terms.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "ownerCodeId": { "type": "string" },
+        "shopName": { "type": "string" },
+        "headlinePitch": { "type": "string" },
+        "contactHandle": { "type": "string" },
+        "craftSpecialties": { "type": "array" },
+        "serviceZone": { "type": "string" },
+        "startingRateUsd": { "type": "number" },
+        "turnaroundDays": { "type": "integer" },
+        "partnerCommissionPercent": { "type": "number" },
+        "partnerTier": {
+          "type": "string",
+          "enum": ["FEATURED_PARTNER", "DIRECTORY_LISTING"]
+        },
+        "partnerAgreementAccepted": { "type": "boolean" },
+        "verifiedPartner": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid",
+        "ownerCodeId",
+        "shopName",
+        "headlinePitch",
+        "contactHandle",
+        "craftSpecialties",
+        "serviceZone",
+        "startingRateUsd",
+        "turnaroundDays",
+        "partnerCommissionPercent",
+        "partnerTier",
+        "partnerAgreementAccepted",
+        "verifiedPartner",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/member_profiles/{userId}": {
+      "schema": { "$ref": "#/entities/MemberProfile" },
+      "description": "Owner-isolated collector profile, learned affinities, favorite venues, and linked apps."
+    },
+    "/member_profiles/{userId}/wishlists/{wishlistId}": {
+      "schema": { "$ref": "#/entities/WishlistRule" },
+      "description": "Member-owned wishlist alert rules."
+    },
+    "/member_profiles/{userId}/collections/{collectionId}": {
+      "schema": { "$ref": "#/entities/CollectorCollection" },
+      "description": "Owner-isolated named collector sets with linked Haul/Log pieces and completion ROI metrics."
+    },
+    "/member_profiles/{userId}/price_drop_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/PriceDropAlert" },
+      "description": "Member-owned Price Drop Alert monitors tied to FCM device tokens and topics."
+    },
+    "/member_profiles/{userId}/fcm_tokens/{tokenId}": {
+      "schema": { "$ref": "#/entities/FcmDeviceToken" },
+      "description": "Owner-isolated FCM registration tokens for price drop push delivery."
+    },
+    "/area_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/AreaAlert" },
+      "description": "Area scan alerts and member for-sale listings respecting member-choice privacy."
+    },
+    "/refurbish_shops/{shopId}": {
+      "schema": { "$ref": "#/entities/RefurbishShopListing" },
+      "description": "Local refurbish shop partner ads and restoration business listings."
+    },
+    "/negotiations/{negotiationId}": {
+      "schema": { "$ref": "#/entities/NegotiationThread" },
+      "description": "Two-party chat and structured negotiation agreements."
+    },
+    "/negotiations/{negotiationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/NegotiationMessage" },
+      "description": "Append-only chat messages and price offer cards within a negotiation."
+    }
+  }
+}

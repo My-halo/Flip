@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deal Scanner</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600&display=swap">
+<style>
+:root{--bg:#e8eee9;--pane:#f6f8f4;--ink:#1c2a28;--mute:#5d6f6b;--line:#c5d1cb;--bz:#9a5f26;--vd:#2b6b5e;--br:#b3432b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16211f;--pane:#1f2d2a;--ink:#e6efe9;--mute:#9db0aa;--line:#33463f;--bz:#d99a5b;--vd:#63b8a4;--br:#e77b63}}
+:root[data-theme="dark"]{--bg:#16211f;--pane:#1f2d2a;--ink:#e6efe9;--mute:#9db0aa;--line:#33463f;--bz:#d99a5b;--vd:#63b8a4;--br:#e77b63}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1,h2{font-family:"Bricolage Grotesque",Georgia,serif;margin:0}
+h1{font-size:30px;font-weight:800;letter-spacing:-.5px}
+.sub{color:var(--mute);margin:0 0 14px}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.sum div{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.sum b{display:block;font:800 19px "Bricolage Grotesque",Georgia,serif}
+.sum span{font-size:12px;color:var(--mute)}
+nav{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto}
+nav button{flex:1;min-width:70px;padding:9px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:8px;font:600 15px Figtree,sans-serif}
+nav button.on{background:var(--vd);color:#fff;border-color:var(--vd)}
+button,input,select,textarea{font:inherit;color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--bz);outline-offset:1px}
+.tag{position:relative;background:var(--pane);border:1px solid var(--line);border-radius:6px 22px 22px 6px;padding:12px 14px 12px 40px;margin-bottom:10px}
+.tag::before{content:"";position:absolute;left:13px;top:16px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:2px solid var(--bz)}
+.tag.sold{opacity:.8;border-style:dashed}
+.tag h2{font-size:18px}
+.meta{color:var(--mute);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.pill{font-size:13px;padding:2px 9px;border-radius:99px;border:1px solid var(--line)}
+.pill.s{background:var(--vd);color:#fff;border-color:var(--vd)}
+.gain{color:var(--vd);font-weight:600}.loss{color:var(--br);font-weight:600}
+.b{padding:7px 12px;border:1px solid var(--line);background:none;border-radius:8px;cursor:pointer}
+.b.p{background:var(--bz);color:#fff;border-color:var(--bz)}
+.b.d{color:var(--br)}
+form,.card{background:var(--pane);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:14px;color:var(--mute);margin:8px 0 3px}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+textarea{min-height:110px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.note{font-size:14px;color:var(--mute)}
+.chk{display:flex;gap:8px;align-items:center;margin:4px 0}.chk input{width:auto}
+</style></head><body><main>
+<h1>Deal Scanner</h1>
+<p class="sub">Bronze Halo Genesis. Track finds, price them, list them, learn from every sale.</p>
+<div class="sum" id="sum"></div>
+<nav id="nav"></nav>
+<div id="view"></div>
+</main>
+<script>
+var KEY="dealscanner-v4",PLATS=["eBay","Facebook Marketplace","Etsy","Mercari","Poshmark","OfferUp","Reverb","Craigslist"];
+var TLEN={"eBay":80,"Facebook Marketplace":100,"Etsy":140,"Mercari":80,"Poshmark":50,"OfferUp":100,"Reverb":120,"Craigslist":70};
+var LOCAL={"Facebook Marketplace":1,"OfferUp":1,"Craigslist":1};
+var KB=[
+[/rhodes/i,"Made by Harold Rhodes (1910-2000), who first built keyboards for hospital rehab in World War II, then the electric piano with Fender in the 1960s-70s.\nThe Mark II line came in 1979 and ran to about 1983. The panel label 'Seventy Three' means 73 keys.\nWhy it exists: a portable piano with a bell-like tone for stages, where acoustic pianos were too big and too quiet.\nCheck: tines, hammer tips, pickups, the power lead, and the serial number."],
+[/brother.*ep|ep-?5/i,"Brother Industries began in 1908 in Nagoya, Japan, as a sewing machine repair shop. The EP-5 is a 1980s portable electronic typewriter made in Japan.\nWhy it exists: to bring word-processor features (correction memory, lift-off correction) to people who didn't own a computer.\nRuns on 5 D batteries or an adapter (DC 7.5V per the label). Test it before listing."],
+[/brumberger|airequipt|projector|slide/i,"A mid-century slide projector with an Airequipt automatic slide changer. The Brumberger horse logo is on the housing.\nWhy it exists: home slide shows were the way families showed vacation photos before digital, and the changer stopped you from hand-loading each slide.\nClean the mold outside and away from your face. Dating: about 1950s, but confirm from the model plate."],
+[/picasso|painting|cubis/i,"Looks like a hand-painted copy after Picasso's 'Woman with a Flower' (Femme a la fleur), painted in January 1932 and portraying Marie-Therese Walter.\nWhy it exists: decorative copies of famous modern works were a big market for home decor. Check the back and corners for a signature; describe it as 'in the style of', not as Picasso."],
+[/coffee|birdhouse|feeder/i,"Farmhouse-style metal decor shaped like a vintage percolator pot, set on a saucer, used as a birdhouse or garden piece.\nWhy it exists: shabby-chic garden decor made from repro enamelware. Wash, seal the rust, and photograph it outdoors."]
+];
+var S={q:"",items:[],tab:"stash",open:null,sell:null,fee:13,filter:"all"};
+function load(){try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);S.items=o.items||[];S.fee=o.fee||13}}catch(e){}
+ }
+function save(){try{localStorage.setItem(KEY,JSON.stringify({items:S.items,fee:S.fee}))}catch(e){}}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function today(){return new Date().toISOString().slice(0,10)}
+function money(n){return (n<0?"-$":"$")+Math.abs(Math.round(n)).toLocaleString()}
+function facts(name){for(var i=0;i<KB.length;i++)if(KB[i][0].test(name))return KB[i][1];return ""}
+function add(o){S.items.unshift({id:Date.now()+Math.random(),name:o.name,cat:o.cat||"Other",cost:+o.cost||0,low:+o.low||0,likely:+o.likely||0,high:+o.high||0,cond:o.cond||"Used",status:"found",listedOn:[],delisted:[],soldPrice:0,soldOn:"",soldWhere:"",facts:o.facts||facts(o.name),foundOn:today(),archived:false})}
+/* self-learning: per category, compare real sold prices with your likely guesses */
+function learn(){var m={};S.items.forEach(function(i){if(i.status==="sold"&&i.likely>0){var c=m[i.cat]=m[i.cat]||{r:[],n:0};c.r.push(i.soldPrice/i.likely)}});
+ var out={};for(var k in m){var r=m[k].r.slice(-10),n=r.length,avg=r.reduce(function(a,b){return a+b},0)/n;var f=1+(avg-1)*(n/(n+3));out[k]={n:n,avg:avg,f:Math.max(.4,Math.min(1.6,f))}}return out}
+function adj(i){var L=learn()[i.cat];return L?i.likely*L.f:i.likely}
+function net(i,price){return price*(1-S.fee/100)-i.cost}
+function sum(){var cost=0,exp=0,real=0;S.items.forEach(function(i){cost+=i.cost;if(i.status==="sold")real+=net(i,i.soldPrice);else exp+=net(i,adj(i))});
+ document.getElementById("sum").innerHTML="<div><b>"+S.items.length+"</b><span>items tracked</span></div><div><b>"+money(exp)+"</b><span>expected profit</span></div><div><b class='"+(real<0?"loss":"gain")+"'>"+money(real)+"</b><span>profit banked</span></div>"}
+function nav(){var t=[["stash","Stash"],["add","Add"],["post","Post"],["learn","Learn"],["places","Places"],["guide","Protocol"]];document.getElementById("nav").innerHTML=t.map(function(x){return "<button class='"+(S.tab===x[0]?"on":"")+"' onclick='go(\""+x[0]+"\")'>"+x[1]+"</button>"}).join("")}
+function go(t){S.tab=t;render()}
+function render(){nav();sum();var v=document.getElementById("view");v[{stash:"stash",add:"add",post:"post",learn:"learnv"}[S.tab]?"innerHTML":"innerHTML"]=({stash:vStash,add:vAdd,post:vPost,learn:vLearn,places:vPlaces,guide:vGuide})[S.tab]()}
+function vStash(){var f=["all","found","cleaned","listed","sold"];return "<input type='search' placeholder='Search name, category, facts, status' value='"+esc(S.q)+"' oninput='sq(this.value)' style='margin-bottom:10px'><div class='row' style='margin:0 0 10px'>"+f.map(function(x){return "<button class='b "+(S.filter===x?"p":"")+"' onclick='S.filter=\""+x+"\";render()'>"+x+"</button>"}).join("")+"</div><div id='lst'>"+lst()+"</div>"}
+function lst(){var q=S.q.toLowerCase();var list=S.items.filter(function(i){return (S.filter==="all"?!i.archived:i.status===S.filter)&&(!q||(i.name+" "+i.cat+" "+i.facts+" "+i.status).toLowerCase().indexOf(q)>=0)});
+ return list.length?list.map(tag).join(""):"<div class='card'>Nothing matches. Use Add to log a find, or paste a whole list.</div>"}
+function sq(v){S.q=v;document.getElementById("lst").innerHTML=lst()}
+function vGuide(){var P=["Keep passwords and keys private, and never share them.","Keep buyer details only as long as you need them.","Follow each marketplace's rules. Don't use bots that post or scrape against their terms.","Describe items honestly. Say what the box or label states, and don't claim features you haven't verified.","For copies, write 'resembles X, verify before listing'. Never call an item real or fake without proof.","Don't promise buyers or customers any income. Share only real results.","Use a trusted payment service. Never ask a buyer for card numbers.","Prices and facts here are estimates until you check sold listings. Verify before you publish.","Safety: wear gloves around mold, get help lifting heavy items, meet local buyers in public.","Back up on the Learn tab before changing phones or browsers."];
+ var R=["eBay: filter by Sold items for real prices","Reverb price guide, for instruments","FTC business guidance on earnings claims"];
+ function ul(t,a,o){return "<div class='card'><h2>"+t+"</h2><"+(o?"ol":"ul")+" style='padding-left:20px;margin:8px 0 0'>"+a.map(function(x){return "<li style='margin-bottom:6px'>"+x+"</li>"}).join("")+"</"+(o?"ol":"ul")+"></div>"}
+ return ul("Your license",["Covers one year of use from the day you bought it.","Please renew each year to keep using it and to get any updates released.","Your data stays on your device and belongs to you."])+ul("Selling guidelines",P,1)+ul("Helpful resources",R)}
+function tag(i){var a=adj(i),open=S.open===i.id,sold=i.status==="sold";
+ var h="<div class='tag "+(sold?"sold":"")+"'><h2>"+esc(i.name)+"</h2><div class='meta'>"+esc(i.cat)+", "+esc(i.cond)+", found "+i.foundOn+"</div>";
+ h+="<div class='row'><span class='pill s'>"+i.status+"</span>";
+ if(sold){var p=net(i,i.soldPrice);h+="<span>Sold "+money(i.soldPrice)+" on "+esc(i.soldWhere||"?")+" ("+i.soldOn+") <span class='"+(p<0?"loss":"gain")+"'>net "+money(p)+"</span></span>"}
+ else h+="<span>Cost "+money(i.cost)+", range "+money(i.low)+" to "+money(i.high)+", likely <b>"+money(a)+"</b> <span class='"+(net(i,a)<0?"loss":"gain")+"'>net "+money(net(i,a))+"</span></span>";
+ h+="</div>";
+ if(sold&&!i.archived){var lp=i.listedOn.filter(function(p){return i.delisted.indexOf(p)<0});
+  h+="<div class='card' style='margin-top:10px'><b>Take it down everywhere it's listed</b>"+(lp.length?lp.map(function(p){return "<label class='chk'><input type='checkbox' onchange='dl("+i.id+",\""+p+"\")'> Removed from "+p+"</label>"}).join(""):"<p class='note'>All clear.</p>")+"<button class='b p' onclick='arch("+i.id+")'>Archive item</button></div>"}
+ h+="<div class='row'>";
+ if(!sold){h+="<button class='b' onclick='step("+i.id+")'>"+(i.status==="found"?"Mark cleaned":i.status==="cleaned"?"Mark listed":"Listed")+"</button><button class='b p' onclick='S.sell="+i.id+";S.open="+i.id+";render()'>Confirm sale</button>"}
+ h+="<button class='b' onclick='S.open="+(open?"null":i.id)+";render()'>"+(open?"Hide details":"Facts and notes")+"</button><button class='b d' onclick='del("+i.id+")'>Delete</button></div>";
+ if(S.sell===i.id)h+="<div class='card' style='margin-top:10px'><div class='g2'><div><label>Sold price</label><input id='sp' type='number' inputmode='decimal'></div><div><label>Sold where</label><select id='sw'>"+PLATS.concat(["In person","Other"]).map(function(p){return "<option>"+p+"</option>"}).join("")+"</select></div></div><div class='row'><button class='b p' onclick='sold("+i.id+")'>Save sale</button><button class='b' onclick='S.sell=null;render()'>Cancel</button></div></div>";
+ if(open){h+=photoUI(i.id);h+="<label>Facts, features, dates, and why it was made (edit freely, and verify before you publish)</label><textarea onchange='fx("+i.id+",this.value)'>"+esc(i.facts)+"</textarea><label>Listed on</label>"+PLATS.map(function(p){return "<label class='chk'><input type='checkbox' "+(i.listedOn.indexOf(p)>=0?"checked":"")+" onchange='lo("+i.id+",\""+p+"\")'> "+p+"</label>"}).join("")}
+ return h+"</div>"}
+function find(id){return S.items.filter(function(i){return i.id===id})[0]}
+function step(id){var i=find(id);i.status=i.status==="found"?"cleaned":"listed";save();render()}
+function del(id){delete PH[id];phSave();S.items=S.items.filter(function(i){return i.id!==id});save();render()}
+function fx(id,v){find(id).facts=v;save()}
+function lo(id,p){var i=find(id),k=i.listedOn.indexOf(p);k>=0?i.listedOn.splice(k,1):i.listedOn.push(p);if(i.listedOn.length&&i.status!=="sold")i.status="listed";save();render()}
+function sold(id){var v=+document.getElementById("sp").value;if(!(v>=0)||document.getElementById("sp").value==="")return;var i=find(id);i.status="sold";i.soldPrice=v;i.soldOn=today();i.soldWhere=document.getElementById("sw").value;S.sell=null;save();render()}
+function dl(id,p){var i=find(id);if(i.delisted.indexOf(p)<0)i.delisted.push(p);save();render()}
+function arch(id){find(id).archived=true;save();render()}
+function vAdd(){return "<form onsubmit='return addOne(event)'><h2>Add one item</h2><label>Name</label><input id='n' required><div class='g2'><div><label>Category</label><input id='c' list='cats' value='Other'><datalist id='cats'><option>Music<option>Electronics<option>Books<option>Decor<option>Art<option>Tools<option>Clothing<option>Toys</datalist></div><div><label>Condition</label><select id='d'><option>Used<option>Works, tested<option>Untested<option>For parts<option>Like new<option>Brand new, never used, in the box</select></div></div><div class='g3'><div><label>You paid</label><input id='k' type='number' step='any' value='0'></div><div><label>Low</label><input id='l' type='number' step='any'></div><div><label>Likely</label><input id='m' type='number' step='any'></div></div><label>High</label><input id='h' type='number' step='any'><p class='note'>Facts fill in automatically when the name matches something Deal Scanner knows. Otherwise add your own on the item.</p><button class='b p'>Save item</button></form>"+
+ "<form onsubmit='return addBulk(event)'><h2>Paste a whole list</h2><p class='note'>One item per line: name | category | paid | low | likely | high | condition. Only the name is required.</p><textarea id='bulk' placeholder='Vintage Pyrex bowl | Decor | 2 | 15 | 30 | 45'></textarea><button class='b p'>Add all</button></form>"}
+function addOne(e){e.preventDefault();var g=function(x){return document.getElementById(x).value};add({name:g("n"),cat:g("c"),cond:g("d"),cost:g("k"),low:g("l"),likely:g("m"),high:g("h")});save();S.tab="stash";render();return false}
+function addBulk(e){e.preventDefault();document.getElementById("bulk").value.split("\n").forEach(function(l){var p=l.split("|").map(function(x){return x.trim()});if(p[0])add({name:p[0],cat:p[1],cost:p[2],low:p[3],likely:p[4],high:p[5],cond:p[6]})});save();S.tab="stash";render();return false}
+function gen(i,p){var t=(i.name+(i.cond!=="Used"?", "+i.cond:"")).slice(0,TLEN[p]);var price=Math.round(adj(i));
+ var d=i.name+"\nCondition: "+i.cond+".\n\n"+(i.facts?i.facts.split("\n").slice(0,2).join(" ")+"\n\n":"")+(LOCAL[p]?"Local pickup. Cash or app payment.":"Ships promptly. Message me with questions.")+"\nPhotos show the actual item.";
+ return "TITLE ("+t.length+"/"+TLEN[p]+")\n"+t+"\n\nPRICE\n$"+price+(p==="eBay"?"  (start as auction at $"+Math.round(i.low)+" or Buy It Now at $"+price+")":"")+"\n\nDESCRIPTION\n"+d}
+function vPost(){var L=S.items.filter(function(i){return i.status!=="sold"});if(!L.length)return "<div class='card'>Add an item first.</div>";
+ var h="<div class='card'><h2>Listing text</h2><p class='note'>Copy this into any service. Deal Scanner doesn't log in to marketplaces for you, which keeps your accounts safe from bans.</p><label>Item</label><select id='pi' onchange='pv()'>"+L.map(function(i){return "<option value='"+i.id+"'>"+esc(i.name)+"</option>"}).join("")+"</select><label>Service</label><select id='pp' onchange='pv()'>"+PLATS.map(function(p){return "<option>"+p+"</option>"}).join("")+"</select><label>Text</label><textarea id='po' style='min-height:230px' readonly></textarea><div class='row'><button class='b p' onclick='cp()'>Copy all</button><button class='b' onclick='cpart(0)'>Title</button><button class='b' onclick='cpart(1)'>Price</button><button class='b' onclick='cpart(2)'>Description</button><a class='b' id='ps' target='_blank' rel='noopener' href='#'>Open site</a><button class='b' onclick='bk()'>Show all items as CSV</button></div></div>";
+ setTimeout(pv,0);return h}
+function pv(){var i=find(+document.getElementById("pi").value);if(i)document.getElementById("po").value=gen(i,document.getElementById("pp").value);document.getElementById("ps").href=SITES[document.getElementById("pp").value]||"#"}
+function cp(){var t=document.getElementById("po");t.select();try{navigator.clipboard.writeText(t.value)}catch(e){try{document.execCommand("copy")}catch(x){}}}
+function bk(){var c=["name,category,condition,paid,low,likely,high,status,sold_price,sold_on,sold_where"].concat(S.items.map(function(i){return [i.name,i.cat,i.cond,i.cost,i.low,i.likely,i.high,i.status,i.soldPrice,i.soldOn,i.soldWhere].map(function(x){return '"'+String(x).replace(/"/g,'""')+'"'}).join(",")}));var t=document.getElementById("po");t.value=c.join("\n");t.select()}
+function vLearn(){var L=learn(),k=Object.keys(L);
+ var h="<div class='card'><h2>What Deal Scanner has learned</h2><p class='note'>Each time you confirm a sale, it compares the real price with your likely guess for that category. Your next estimate in that category shifts toward what actually happens. It trusts small samples cautiously and never moves more than 40% either way.</p>";
+ h+=k.length?"<table><tr><th>Category</th><th>Sales</th><th>Sold vs guess</th><th>Adjustment</th></tr>"+k.map(function(c){return "<tr><td>"+esc(c)+"</td><td>"+L[c].n+"</td><td>"+Math.round(L[c].avg*100)+"%</td><td>x"+L[c].f.toFixed(2)+"</td></tr>"}).join("")+"</table>":"<p>No sales yet. Confirm your first one and the learning starts.</p>";
+ h+="</div><div class='card'><label>Average selling fees and shipping (%)</label><input type='number' step='any' value='"+S.fee+"' onchange='S.fee=+this.value||0;save();sum()'><p class='note'>Fees change by service and by year. Set this to what you actually pay.</p></div>";
+ h+="<div class='card'><h2>Backup</h2><textarea id='bk' readonly>"+esc(JSON.stringify({items:S.items,fee:S.fee}))+"</textarea><label>Restore: paste a backup here</label><textarea id='rs'></textarea><button class='b p' onclick='rst()'>Restore</button></div>";return h}
+function rst(){try{var o=JSON.parse(document.getElementById("rs").value);if(o.items){S.items=o.items;S.fee=o.fee||13;save();S.tab="stash";render()}}catch(e){document.getElementById("rs").value="That backup couldn't be read. Paste the full text again."}}
+
+var PK="dealscanner-places-v1",PL=[],PTYPES=["Thrift","Consignment","Donation","Yard sale","Estate sale"];
+var SEED=[];
+function pload(){try{var r=localStorage.getItem(PK);if(r)PL=JSON.parse(r)}catch(e){}
+ if(!PL.length){SEED.forEach(function(a,k){PL.push({id:k+1,name:a[0],type:a[1],addr:a[2],hours:a[3],phone:a[4],note:a[5],confirmed:today(),src:"Google listing",rep:[]})})}}
+function psave(){try{localStorage.setItem(PK,JSON.stringify(PL))}catch(e){}}
+function pfind(id){return PL.filter(function(p){return p.id===id})[0]}
+function ago(t){var m=Math.max(1,Math.round((Date.now()-t)/60000));return m<60?m+"m ago":Math.round(m/60)+"h ago"}
+function vPlaces(){var f=["all"].concat(PTYPES);var q=S.pf||"all";
+ var h="<div class='row' style='margin:0 0 10px'>"+f.map(function(x){return "<button class='b "+(q===x?"p":"")+"' onclick='S.pf=\""+x+"\";render()'>"+x+"</button>"}).join("")+"</div><p class='note'>Hours are from Google listings and can go stale, so call first. Crowd reports disappear after 6 hours. Reports here stay on this device until accounts exist.</p>";
+ h+=PL.filter(function(p){return q==="all"||p.type===q}).map(function(p){
+  var rr=p.rep.filter(function(r){return Date.now()-r.t<216e5});
+  return "<div class='tag'><h2>"+esc(p.name)+"</h2><div class='meta'>"+esc(p.type)+" | "+esc(p.addr)+"</div><div>"+esc(p.hours)+"</div><div class='meta'>"+esc(p.note||"")+"</div><div class='meta'>Hours confirmed "+p.confirmed+" ("+esc(p.src)+")</div>"+
+  (rr.length?"<div class='row'>"+rr.map(function(r){return "<span class='pill s'>"+esc(r.k)+", "+ago(r.t)+"</span>"}).join("")+"</div>":"")+
+  "<div class='row'><button class='b' onclick='rp("+p.id+",\"Just restocked\")'>Just restocked</button><button class='b' onclick='rp("+p.id+",\"Packed\")'>Packed</button><button class='b' onclick='rp("+p.id+",\"Easy to browse\")'>Easy to browse</button></div>"+
+  "<div class='row'><a class='b' target='_blank' rel='noopener' href='https://maps.google.com/?q="+encodeURIComponent(p.name+" "+p.addr)+"'>Directions</a>"+(p.phone?"<a class='b' href='tel:"+esc(p.phone)+"'>Call</a>":"")+"<button class='b' onclick='pcf("+p.id+")'>Hours still right</button><button class='b d' onclick='pdel("+p.id+")'>Remove</button></div></div>"}).join("");
+ h+="<form onsubmit='return padd(event)'><h2>Add a place</h2><p class='note'>Found a shop, yard sale, estate sale, or drop-off that isn't listed? Add it here.</p><label>Name</label><input id='pn' required><div class='g2'><div><label>Type</label><select id='pt'>"+PTYPES.map(function(t){return "<option>"+t+"</option>"}).join("")+"</select></div><div><label>Hours or date</label><input id='ph' placeholder='Sat 8-1'></div></div><label>Address</label><input id='pa'><label>Note</label><input id='po2'><button class='b p' style='margin-top:10px'>Save place</button></form>";
+ return h}
+function rp(id,k){pfind(id).rep.push({k:k,t:Date.now()});psave();render()}
+function pcf(id){var p=pfind(id);p.confirmed=today();p.src="you";psave();render()}
+function pdel(id){PL=PL.filter(function(p){return p.id!==id});psave();render()}
+function padd(e){e.preventDefault();var g=function(x){return document.getElementById(x).value};PL.unshift({id:Date.now(),name:g("pn"),type:g("pt"),addr:g("pa"),hours:g("ph"),phone:"",note:g("po2"),confirmed:today(),src:"you",rep:[]});psave();render();return false}
+pload();
+var PH={};
+function phLoad(){try{var r=localStorage.getItem("dealscanner-photos-v1");if(r)PH=JSON.parse(r)}catch(e){}}
+function phSave(){try{localStorage.setItem("dealscanner-photos-v1",JSON.stringify(PH));return true}catch(e){return false}}
+function photoUI(id){var a=PH[id]||[];return "<label>Photos (up to 4). Panoramas scroll sideways.</label><div style='display:flex;gap:8px;overflow-x:auto;padding-bottom:6px'>"+a.map(function(u,k){return "<div style='flex:none;position:relative'><img src='"+u+"' alt='Item photo "+(k+1)+"' style='height:140px;border-radius:8px;display:block'><button class='b d' style='position:absolute;top:4px;right:4px;padding:2px 8px' onclick='phDel("+id+","+k+")'>x</button></div>"}).join("")+"</div>"+(a.length<4?"<input type='file' accept='image/*' onchange='phAdd("+id+",this)'>":"<p class='note'>4 of 4 photos. Remove one to add another.</p>")+"<p class='note' id='phmsg'></p>"}
+function phAdd(id,inp){var f=inp.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){var sc=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);var u=c.toDataURL("image/jpeg",.7);(PH[id]=PH[id]||[]).push(u);if(phSave())render();else{PH[id].pop();document.getElementById("phmsg").textContent="Storage is full. Remove a photo from another item first."}};im.onerror=function(){document.getElementById("phmsg").textContent="That file couldn't be read as a photo. A HEIC file may need converting to JPG first."};im.src=rd.result};rd.readAsDataURL(f)}
+var SITES={"eBay":"https://www.ebay.com/sl/sell","Facebook Marketplace":"https://www.facebook.com/marketplace/create/item","Etsy":"https://www.etsy.com/your/shops/me/tools/listings/create","Mercari":"https://www.mercari.com/sell/","Poshmark":"https://poshmark.com/create-listing","OfferUp":"https://offerup.com/","Reverb":"https://reverb.com/item/new","Craigslist":"https://post.craigslist.org/"};
+function cpart(n){var s=document.getElementById("po").value.split("\n\nPRICE\n");var r=(s[1]||"").split("\n\nDESCRIPTION\n");var v=n===0?s[0].split("\n").slice(1).join("\n"):n===1?(r[0].match(/\d+/)||[""])[0]:(r[1]||"");try{navigator.clipboard.writeText(v)}catch(e){var t=document.createElement("textarea");t.value=v;document.body.appendChild(t);t.select();try{document.execCommand("copy")}catch(x){}document.body.removeChild(t)}}
+function phDel(id,k){PH[id].splice(k,1);phSave();render()}
+phLoad();load();render();
+</script></body></html>

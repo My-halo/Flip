@@ -1,0 +1,599 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared hardened helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidBoundedStringList(lst, maxItems) {
+      return lst is list &&
+             lst.size() <= maxItems &&
+             (lst.size() == 0 || lst[0] is string);
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // 1. MemberProfile Validation
+    function isValidMemberProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.memberCodeId is string && data.memberCodeId.size() >= 4 && data.memberCodeId.size() <= 20 &&
+             data.memberCodeId.matches('^TG-[A-Z0-9]{2,14}$') &&
+             data.displayHandle is string && data.displayHandle.size() <= 40 &&
+             data.locationPrivacyMode in ['ZONE_ONLY', 'EXACT_VENUE', 'HIDDEN'] &&
+             data.preferredZone is string && data.preferredZone.size() >= 1 && data.preferredZone.size() <= 80 &&
+             isValidBoundedStringList(data.likes, 25) &&
+             isValidBoundedStringList(data.favoriteStores, 20) &&
+             isValidBoundedStringList(data.fleaMarkets, 20) &&
+             data.learnedAffinities is map && data.learnedAffinities.size() <= 30 &&
+             isValidBoundedStringList(data.linkedApps, 10) &&
+             data.alertsEnabled is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 2. WishlistRule Validation
+    function isValidWishlistRule(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.keyword is string && data.keyword.size() >= 1 && data.keyword.size() <= 80 &&
+             (!('tags' in data) || isValidBoundedStringList(data.tags, 15)) &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
+             data.maxPrice is number && data.maxPrice >= 0 && data.maxPrice <= 1000000 &&
+             data.preferredFulfillment in ['ANY', 'LOCAL_PICKUP', 'BLIND_PO_SHIPPING'] &&
+             data.notifyEnabled is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 3. AreaAlert Validation
+    function isValidAreaAlert(data) {
+      return data.finderUid is string && data.finderUid.size() >= 1 && data.finderUid.size() <= 128 &&
+             data.finderCodeId is string && data.finderCodeId.size() >= 4 && data.finderCodeId.size() <= 20 &&
+             data.visibility in ['AREA_MEMBERS', 'PRIVATE'] &&
+             data.itemName is string && data.itemName.size() >= 1 && data.itemName.size() <= 120 &&
+             data.brand is string && data.brand.size() <= 80 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.estimatedPrice is number && data.estimatedPrice >= 0 && data.estimatedPrice <= 1000000 &&
+             data.askingPrice is number && data.askingPrice >= 0 && data.askingPrice <= 1000000 &&
+             data.isForSale is bool &&
+             data.rarityScore is number && data.rarityScore >= 0 && data.rarityScore <= 100 &&
+             data.venueType in ['LOCAL_SHOP', 'YARD_SALE', 'CURB_PICKUP', 'FLEA_MARKET', 'BLIND_SHIPPING'] &&
+             data.venueName is string && data.venueName.size() <= 100 &&
+             data.locationPrivacyMode in ['EXACT_VENUE', 'ZONE_ONLY', 'HIDDEN'] &&
+             data.areaZoneLabel is string && data.areaZoneLabel.size() >= 1 && data.areaZoneLabel.size() <= 100 &&
+             data.mapX is number && data.mapX >= 0 && data.mapX <= 1 &&
+             data.mapY is number && data.mapY >= 0 && data.mapY <= 1 &&
+             data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+             data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+             data.preExistingDamageNotes is string && data.preExistingDamageNotes.size() <= 500 &&
+             data.damageLoggedMillis is int && data.damageLoggedMillis >= 0 &&
+             data.status in ['ACTIVE', 'NEGOTIATING', 'CLAIMED', 'ARCHIVED'] &&
+             data.linkedListingUrl is string && data.linkedListingUrl.size() <= 300 &&
+             isValidBoundedStringList(data.keywords, 10) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 4. NegotiationThread Validation
+    function isValidNegotiation(data) {
+      return data.alertId is string && data.alertId.size() >= 1 && data.alertId.size() <= 128 &&
+             data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 120 &&
+             data.sellerUid is string && data.sellerUid.size() >= 1 && data.sellerUid.size() <= 128 &&
+             data.sellerCodeId is string && data.sellerCodeId.size() >= 4 && data.sellerCodeId.size() <= 20 &&
+             data.buyerUid is string && data.buyerUid.size() >= 1 && data.buyerUid.size() <= 128 &&
+             data.buyerCodeId is string && data.buyerCodeId.size() >= 4 && data.buyerCodeId.size() <= 20 &&
+             data.sellerUid != data.buyerUid &&
+             data.participantUids is list && data.participantUids.size() == 2 &&
+             data.sellerUid in data.participantUids &&
+             data.buyerUid in data.participantUids &&
+             data.askingPrice is number && data.askingPrice >= 0 && data.askingPrice <= 1000000 &&
+             data.currentOfferPrice is number && data.currentOfferPrice >= 0 && data.currentOfferPrice <= 1000000 &&
+             data.lastOfferByUid is string && data.lastOfferByUid.size() >= 1 && data.lastOfferByUid.size() <= 128 &&
+             data.agreedPrice is number && data.agreedPrice >= 0 && data.agreedPrice <= 1000000 &&
+             data.status in ['OPEN', 'OFFER_PENDING', 'AGREED', 'IN_ESCROW', 'DECLINED'] &&
+             data.fulfillmentMethod in ['LOCAL_PICKUP', 'BLIND_PO_SHIPPING', 'LOCAL_PARTNER_DELIVERY'] &&
+             data.shippingInsuranceRequested is bool &&
+             data.localShippingPartner is string && data.localShippingPartner.size() <= 100 &&
+             data.notaryRequested is bool &&
+             data.localNotaryPartner is string && data.localNotaryPartner.size() <= 100 &&
+             data.preExistingDamageNotes is string && data.preExistingDamageNotes.size() <= 500 &&
+             data.damageAcknowledgedByBuyer is bool &&
+             data.damageAcknowledgedBySeller is bool &&
+             data.lastMessagePreview is string && data.lastMessagePreview.size() <= 200 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 5. NegotiationMessage Validation
+    function isValidNegotiationMessage(data, expectedNegotiationId) {
+      return data.negotiationId == expectedNegotiationId &&
+             data.participantUids is list && data.participantUids.size() == 2 &&
+             data.senderUid is string && data.senderUid.size() >= 1 && data.senderUid.size() <= 128 &&
+             data.senderUid in data.participantUids &&
+             data.senderCodeId is string && data.senderCodeId.size() >= 4 && data.senderCodeId.size() <= 20 &&
+             data.type in ['TEXT', 'OFFER', 'COUNTER_OFFER', 'SYSTEM_AGREEMENT'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 500 &&
+             data.offerAmount is number && data.offerAmount >= 0 && data.offerAmount <= 1000000 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // 6. PriceDropAlert Validation
+    function isValidPriceDropAlert(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.itemName is string && data.itemName.size() >= 1 && data.itemName.size() <= 120 &&
+             data.brand is string && data.brand.size() <= 80 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.baselineMarketValue is number && data.baselineMarketValue >= 0 && data.baselineMarketValue <= 1000000 &&
+             data.currentMarketValue is number && data.currentMarketValue >= 0 && data.currentMarketValue <= 1000000 &&
+             data.targetThresholdPrice is number && data.targetThresholdPrice >= 0 && data.targetThresholdPrice <= 1000000 &&
+             data.fcmToken is string && data.fcmToken.size() <= 512 &&
+             data.fcmTopic is string && data.fcmTopic.size() >= 1 && data.fcmTopic.size() <= 128 &&
+             data.enabled is bool &&
+             data.triggered is bool &&
+             data.triggeredCount is int && data.triggeredCount >= 0 && data.triggeredCount <= 100000 &&
+             data.status in ['MONITORING', 'THRESHOLD_HIT', 'PAUSED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 7. FcmDeviceToken Validation
+    function isValidFcmDeviceToken(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.token is string && data.token.size() >= 1 && data.token.size() <= 512 &&
+             data.platform in ['android'] &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 8. CollectorCollection Validation
+    function isValidCollectorCollection(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.collectionName is string && data.collectionName.size() >= 1 && data.collectionName.size() <= 120 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.eraOrMaker is string && data.eraOrMaker.size() <= 80 &&
+             isValidBoundedStringList(data.targetSlotLabels, 20) &&
+             data.targetSlotLabels.size() >= 1 &&
+             data.ownedPieces is list && data.ownedPieces.size() <= 20 &&
+             data.estimatedSumOfParts is number && data.estimatedSumOfParts >= 0 && data.estimatedSumOfParts <= 1000000 &&
+             data.estimatedCompleteSetValue is number && data.estimatedCompleteSetValue >= 0 && data.estimatedCompleteSetValue <= 1000000 &&
+             data.completionUpliftAmount is number && data.completionUpliftAmount >= 0 && data.completionUpliftAmount <= 1000000 &&
+             data.completionUpliftPercent is number && data.completionUpliftPercent >= 0 && data.completionUpliftPercent <= 10000 &&
+             data.projectedRoiPercent is number && data.projectedRoiPercent >= -100 && data.projectedRoiPercent <= 10000 &&
+             data.syncMissingToWishlist is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 9. RefurbishShopListing Validation
+    function isValidRefurbishShop(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.ownerCodeId is string && data.ownerCodeId.size() >= 4 && data.ownerCodeId.size() <= 20 &&
+             data.shopName is string && data.shopName.size() >= 2 && data.shopName.size() <= 120 &&
+             data.headlinePitch is string && data.headlinePitch.size() <= 240 &&
+             data.contactHandle is string && data.contactHandle.size() >= 2 && data.contactHandle.size() <= 160 &&
+             isValidBoundedStringList(data.craftSpecialties, 8) &&
+             data.craftSpecialties.size() >= 1 &&
+             data.serviceZone is string && data.serviceZone.size() >= 2 && data.serviceZone.size() <= 100 &&
+             data.startingRateUsd is number && data.startingRateUsd >= 0 && data.startingRateUsd <= 50000 &&
+             data.turnaroundDays is int && data.turnaroundDays >= 1 && data.turnaroundDays <= 365 &&
+             data.partnerCommissionPercent is number && data.partnerCommissionPercent >= 0 && data.partnerCommissionPercent <= 50 &&
+             data.partnerTier in ['FEATURED_PARTNER', 'DIRECTORY_LISTING'] &&
+             data.partnerAgreementAccepted is bool &&
+             data.verifiedPartner is bool &&
+             data.active is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // Collection 1: Member Profiles (Strictly owner-isolated; zero cross-user list scraping)
+    match /member_profiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'memberCodeId', 'displayHandle', 'locationPrivacyMode',
+                         'preferredZone', 'likes', 'favoriteStores', 'fleaMarkets',
+                         'learnedAffinities', 'linkedApps', 'alertsEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'memberCodeId', 'displayHandle', 'locationPrivacyMode',
+                         'preferredZone', 'likes', 'favoriteStores', 'fleaMarkets',
+                         'learnedAffinities', 'linkedApps', 'alertsEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidMemberProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().memberCodeId == existing().memberCodeId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidMemberProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayHandle', 'locationPrivacyMode', 'preferredZone',
+                         'likes', 'favoriteStores', 'fleaMarkets', 'learnedAffinities',
+                         'linkedApps', 'alertsEnabled', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      // Subcollection: Member Wishlists (Path wildcard scope inheritance)
+      match /wishlists/{wishlistId} {
+        allow get: if isSignedIn() && isValidId(wishlistId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(wishlistId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'keyword', 'category', 'maxPrice',
+                           'preferredFulfillment', 'notifyEnabled', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'keyword', 'tags', 'category', 'maxPrice',
+                           'preferredFulfillment', 'notifyEnabled', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidWishlistRule(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(wishlistId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidWishlistRule(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'keyword', 'tags', 'category', 'maxPrice',
+                           'preferredFulfillment', 'notifyEnabled', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(wishlistId) && request.auth.uid == userId;
+      }
+
+      // Subcollection: Price Drop Alerts (Owner-isolated FCM threshold monitors)
+      match /price_drop_alerts/{alertId} {
+        allow get: if isSignedIn() && isValidId(alertId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(alertId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'itemName', 'brand', 'category',
+                           'baselineMarketValue', 'currentMarketValue', 'targetThresholdPrice',
+                           'fcmToken', 'fcmTopic', 'enabled', 'triggered', 'triggeredCount',
+                           'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'itemName', 'brand', 'category',
+                           'baselineMarketValue', 'currentMarketValue', 'targetThresholdPrice',
+                           'fcmToken', 'fcmTopic', 'enabled', 'triggered', 'triggeredCount',
+                           'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPriceDropAlert(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(alertId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidPriceDropAlert(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'currentMarketValue', 'targetThresholdPrice', 'fcmToken', 'fcmTopic',
+                           'enabled', 'triggered', 'triggeredCount', 'status', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(alertId) && request.auth.uid == userId;
+      }
+
+      // Subcollection: FCM Device Tokens (Owner-isolated push registration)
+      match /fcm_tokens/{tokenId} {
+        allow get: if isSignedIn() && isValidId(tokenId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(tokenId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'token', 'platform', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'token', 'platform', 'updatedAt']) &&
+                         isValidFcmDeviceToken(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(tokenId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         isValidFcmDeviceToken(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'token', 'platform', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(tokenId) && request.auth.uid == userId;
+      }
+
+      // Subcollection: Named Collector Collections (Owner-isolated sets & ROI tracking)
+      match /collections/{collectionId} {
+        allow get: if isSignedIn() && isValidId(collectionId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(collectionId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'collectionName', 'category', 'eraOrMaker',
+                           'targetSlotLabels', 'ownedPieces', 'estimatedSumOfParts',
+                           'estimatedCompleteSetValue', 'completionUpliftAmount',
+                           'completionUpliftPercent', 'projectedRoiPercent',
+                           'syncMissingToWishlist', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'collectionName', 'category', 'eraOrMaker',
+                           'targetSlotLabels', 'ownedPieces', 'estimatedSumOfParts',
+                           'estimatedCompleteSetValue', 'completionUpliftAmount',
+                           'completionUpliftPercent', 'projectedRoiPercent',
+                           'syncMissingToWishlist', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCollectorCollection(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(collectionId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidCollectorCollection(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'collectionName', 'category', 'eraOrMaker',
+                           'targetSlotLabels', 'ownedPieces', 'estimatedSumOfParts',
+                           'estimatedCompleteSetValue', 'completionUpliftAmount',
+                           'completionUpliftPercent', 'projectedRoiPercent',
+                           'syncMissingToWishlist', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(collectionId) && request.auth.uid == userId;
+      }
+    }
+
+    // Collection 2: Area Scan Alerts & For-Sale Listings
+    match /area_alerts/{alertId} {
+      allow get: if isSignedIn() &&
+                    isValidId(alertId) &&
+                    (resource == null || existing().visibility == 'AREA_MEMBERS' || existing().finderUid == request.auth.uid);
+
+      // Client queries MUST include .whereEqualTo("visibility", "AREA_MEMBERS") or .whereEqualTo("finderUid", uid)
+      allow list: if isSignedIn() &&
+                     (existing().visibility == 'AREA_MEMBERS' || existing().finderUid == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(alertId) &&
+                       incoming().finderUid == request.auth.uid &&
+                       incoming().status == 'ACTIVE' &&
+                       incoming().keys().hasAll([
+                         'finderUid', 'finderCodeId', 'visibility', 'itemName', 'brand', 'category',
+                         'estimatedPrice', 'askingPrice', 'isForSale', 'rarityScore', 'venueType',
+                         'venueName', 'locationPrivacyMode', 'areaZoneLabel', 'mapX', 'mapY',
+                         'latitude', 'longitude', 'preExistingDamageNotes', 'damageLoggedMillis',
+                         'status', 'linkedListingUrl', 'keywords', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'finderUid', 'finderCodeId', 'visibility', 'itemName', 'brand', 'category',
+                         'estimatedPrice', 'askingPrice', 'isForSale', 'rarityScore', 'venueType',
+                         'venueName', 'locationPrivacyMode', 'areaZoneLabel', 'mapX', 'mapY',
+                         'latitude', 'longitude', 'preExistingDamageNotes', 'damageLoggedMillis',
+                         'status', 'linkedListingUrl', 'keywords', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidAreaAlert(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(alertId) &&
+                       existing().finderUid == request.auth.uid &&
+                       existing().status != 'ARCHIVED' &&
+                       incoming().finderUid == existing().finderUid &&
+                       incoming().finderCodeId == existing().finderCodeId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidAreaAlert(incoming()) &&
+                       (
+                         // Action 1: Finder edits listing details, price, damage log, or privacy choice
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'visibility', 'askingPrice', 'isForSale', 'locationPrivacyMode',
+                           'areaZoneLabel', 'venueName', 'mapX', 'mapY', 'latitude', 'longitude',
+                           'preExistingDamageNotes', 'damageLoggedMillis', 'linkedListingUrl',
+                           'status', 'updatedAt'
+                         ]) ||
+                         // Action 2: Finder updates status only
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                       );
+
+      allow delete: if isSignedIn() && isValidId(alertId) && existing().finderUid == request.auth.uid;
+    }
+
+    // Collection 3: Two-Party Chat & Price Negotiations
+    match /negotiations/{negotiationId} {
+      allow get: if isSignedIn() &&
+                    isValidId(negotiationId) &&
+                    (resource == null || request.auth.uid in existing().participantUids);
+
+      // Client queries MUST include .whereArrayContains("participantUids", uid)
+      allow list: if isSignedIn() &&
+                     request.auth.uid in existing().participantUids;
+
+      allow create: if isSignedIn() &&
+                       isValidId(negotiationId) &&
+                       request.auth.uid in incoming().participantUids &&
+                       incoming().status in ['OPEN', 'OFFER_PENDING'] &&
+                       incoming().keys().hasAll([
+                         'alertId', 'itemTitle', 'sellerUid', 'sellerCodeId', 'buyerUid', 'buyerCodeId',
+                         'participantUids', 'askingPrice', 'currentOfferPrice', 'lastOfferByUid',
+                         'agreedPrice', 'status', 'fulfillmentMethod', 'shippingInsuranceRequested',
+                         'localShippingPartner', 'notaryRequested', 'localNotaryPartner',
+                         'preExistingDamageNotes', 'damageAcknowledgedByBuyer',
+                         'damageAcknowledgedBySeller', 'lastMessagePreview', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'alertId', 'itemTitle', 'sellerUid', 'sellerCodeId', 'buyerUid', 'buyerCodeId',
+                         'participantUids', 'askingPrice', 'currentOfferPrice', 'lastOfferByUid',
+                         'agreedPrice', 'status', 'fulfillmentMethod', 'shippingInsuranceRequested',
+                         'localShippingPartner', 'notaryRequested', 'localNotaryPartner',
+                         'preExistingDamageNotes', 'damageAcknowledgedByBuyer',
+                         'damageAcknowledgedBySeller', 'lastMessagePreview', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidNegotiation(incoming()) &&
+                       exists(/databases/$(database)/documents/area_alerts/$(incoming().alertId));
+
+      allow update: if isSignedIn() &&
+                       isValidId(negotiationId) &&
+                       request.auth.uid in existing().participantUids &&
+                       !(existing().status in ['IN_ESCROW', 'DECLINED']) &&
+                       incoming().alertId == existing().alertId &&
+                       incoming().sellerUid == existing().sellerUid &&
+                       incoming().sellerCodeId == existing().sellerCodeId &&
+                       incoming().buyerUid == existing().buyerUid &&
+                       incoming().buyerCodeId == existing().buyerCodeId &&
+                       incoming().participantUids == existing().participantUids &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidNegotiation(incoming()) &&
+                       (
+                         // Action 1: Send chat preview ping
+                         incoming().diff(existing()).affectedKeys().hasOnly(['lastMessagePreview', 'updatedAt']) ||
+                         // Action 2: Submit Offer or Counter-Offer (cannot skip straight to IN_ESCROW)
+                         (
+                           incoming().status == 'OFFER_PENDING' &&
+                           incoming().lastOfferByUid == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'currentOfferPrice', 'lastOfferByUid', 'status',
+                             'lastMessagePreview', 'updatedAt'
+                           ])
+                         ) ||
+                         // Action 3: Configure logistics, blind shipping, insurance, local partner, notary & damage acknowledgment
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'fulfillmentMethod', 'shippingInsuranceRequested', 'localShippingPartner',
+                           'notaryRequested', 'localNotaryPartner', 'preExistingDamageNotes',
+                           'damageAcknowledgedByBuyer', 'damageAcknowledgedBySeller',
+                           'lastMessagePreview', 'updatedAt'
+                         ]) ||
+                         // Action 4: Accept offer or Decline negotiation
+                         (
+                           existing().status in ['OPEN', 'OFFER_PENDING'] &&
+                           incoming().status in ['AGREED', 'DECLINED'] &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'agreedPrice', 'status', 'lastMessagePreview', 'updatedAt'
+                           ])
+                         ) ||
+                         // Action 5: Promote AGREED deal into Sovereign Legal Escrow Vault (terminal state)
+                         (
+                           existing().status == 'AGREED' &&
+                           incoming().status == 'IN_ESCROW' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'lastMessagePreview', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(negotiationId) &&
+                       request.auth.uid in existing().participantUids;
+
+      // Subcollection: Append-only Negotiation Messages & Offer Cards
+      match /messages/{messageId} {
+        allow get: if isSignedIn() &&
+                      isValidId(messageId) &&
+                      request.auth.uid in existing().participantUids;
+
+        // Denormalized participantUids enables zero-get() local evaluation on list queries
+        allow list: if isSignedIn() &&
+                       request.auth.uid in existing().participantUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(messageId) &&
+                         incoming().senderUid == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'negotiationId', 'participantUids', 'senderUid',
+                           'senderCodeId', 'type', 'text', 'offerAmount', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'negotiationId', 'participantUids', 'senderUid',
+                           'senderCodeId', 'type', 'text', 'offerAmount', 'createdAt'
+                         ]) &&
+                         isValidNegotiationMessage(incoming(), negotiationId) &&
+                         exists(/databases/$(database)/documents/negotiations/$(negotiationId)) &&
+                         request.auth.uid in get(/databases/$(database)/documents/negotiations/$(negotiationId)).data.participantUids &&
+                         incoming().participantUids == get(/databases/$(database)/documents/negotiations/$(negotiationId)).data.participantUids &&
+                         !(get(/databases/$(database)/documents/negotiations/$(negotiationId)).data.status in ['IN_ESCROW', 'DECLINED']);
+
+        allow update, delete: if false;
+      }
+    }
+
+    // Collection 4: Local Refurbish Shop Partner Ads & Listings
+    match /refurbish_shops/{shopId} {
+      allow get: if isSignedIn() &&
+                    isValidId(shopId) &&
+                    (resource == null || existing().active == true || existing().ownerUid == request.auth.uid);
+
+      // Client queries MUST include .whereEqualTo("active", true) or .whereEqualTo("ownerUid", uid)
+      allow list: if isSignedIn() &&
+                     (existing().active == true || existing().ownerUid == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(shopId) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       incoming().verifiedPartner == false &&
+                       incoming().partnerAgreementAccepted == true &&
+                       incoming().keys().hasAll([
+                         'ownerUid', 'ownerCodeId', 'shopName', 'headlinePitch',
+                         'contactHandle', 'craftSpecialties', 'serviceZone',
+                         'startingRateUsd', 'turnaroundDays', 'partnerCommissionPercent',
+                         'partnerTier', 'partnerAgreementAccepted', 'verifiedPartner',
+                         'active', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerUid', 'ownerCodeId', 'shopName', 'headlinePitch',
+                         'contactHandle', 'craftSpecialties', 'serviceZone',
+                         'startingRateUsd', 'turnaroundDays', 'partnerCommissionPercent',
+                         'partnerTier', 'partnerAgreementAccepted', 'verifiedPartner',
+                         'active', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidRefurbishShop(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(shopId) &&
+                       existing().ownerUid == request.auth.uid &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().ownerCodeId == existing().ownerCodeId &&
+                       incoming().verifiedPartner == existing().verifiedPartner &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidRefurbishShop(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'shopName', 'headlinePitch', 'contactHandle', 'craftSpecialties',
+                         'serviceZone', 'startingRateUsd', 'turnaroundDays',
+                         'partnerCommissionPercent', 'partnerTier',
+                         'partnerAgreementAccepted', 'active', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(shopId) && existing().ownerUid == request.auth.uid;
+    }
+  }
+}

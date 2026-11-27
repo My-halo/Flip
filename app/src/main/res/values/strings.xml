@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Thrift &amp; Grip</string>
+    <string name="safe_drop_title">Safe Drop</string>
+    <string name="safe_drop_subtitle">Blind Escrow • Local Post-Office Pick-Up • Barcode Shield</string>
+    <string name="safe_drop_po_toggle_title">Local Post-Office Pick-Up</string>
+    <string name="safe_drop_po_toggle_on">Home addresses stay hidden. Buyer collects at their local Post Office using a scannable Barcode ID &amp; Photo ID check.</string>
+    <string name="safe_drop_po_toggle_off">Standard verified counter delivery selected. Blind Post-Office lockbox hold is off.</string>
+    <string name="safe_drop_checklist_title">Condition Notes &amp; Insurance Checklist</string>
+</resources>

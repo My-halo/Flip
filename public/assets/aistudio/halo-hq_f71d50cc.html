@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Halo HQ</title>
+<style>
+:root{--bg:#0b1020;--panel:#121833;--line:#26305a;--ink:#eaeefc;--mute:#8d98c4;--gold:#d99a5b;--bad:#ff8a8a}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 48px}
+main{max-width:720px;margin:0 auto;padding:20px 16px}
+h1{font:600 19px Georgia,serif;margin:0}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
+button,input,select{font:inherit;color:inherit}
+input,select{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.btn{background:var(--gold);color:#1a1206;border:0;border-radius:8px;padding:10px 16px;font-weight:600;min-height:44px;cursor:pointer}
+.ghost{background:none;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:6px 12px;cursor:pointer}
+.mute{color:var(--mute);font-size:14px}
+.big{font:400 clamp(44px,13vw,68px)/1.05 Georgia,serif}
+.bars{display:flex;gap:6px;height:110px;margin:20px 0 6px}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:11px;color:var(--mute)}
+.bar i{display:block;width:100%;background:var(--gold);border-radius:3px 3px 0 0;min-height:2px}
+.bar span{margin-top:4px}
+.facts{display:flex;gap:28px;flex-wrap:wrap;margin:18px 0 26px}
+.facts b{display:block;font:400 23px Georgia,serif}
+.tabs{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.tabs button{flex:1;background:none;border:0;padding:12px;color:var(--mute);cursor:pointer;min-height:44px}
+.tabs button[aria-selected=true]{background:var(--panel);color:var(--ink);font-weight:600}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+form .full{grid-column:1/-1}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.row div{min-width:0;overflow-wrap:anywhere}
+.row small{display:block;color:var(--mute)}
+.row select{width:auto;min-height:36px;padding:4px 8px}
+.x{background:none;border:0;color:var(--mute);font-size:20px;cursor:pointer;min-width:44px;min-height:44px}
+#msg{min-height:22px;margin:0 0 8px;color:var(--gold);font-size:14px}
+#msg.err{color:var(--bad)}
+.hidden{display:none!important}
+#auth{max-width:360px;margin:12vh auto 0}
+#auth form{grid-template-columns:1fr}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:height .4s}}
+</style>
+</head>
+<body>
+<main>
+<section id="auth" class="hidden">
+  <h1>Halo HQ</h1>
+  <p class="mute">Sign in to see your numbers.</p>
+  <form id="login">
+    <input id="em" type="email" placeholder="Email" autocomplete="username" required>
+    <input id="pw" type="password" placeholder="Password" autocomplete="current-password" required>
+    <button class="btn">Sign in</button>
+  </form>
+  <p id="authmsg" class="mute" role="alert"></p>
+</section>
+
+<section id="app" class="hidden">
+  <header><h1>Halo HQ</h1><button class="ghost" id="out">Sign out</button></header>
+  <div class="mute">Revenue this month</div>
+  <div class="big" id="month">$0.00</div>
+  <div class="bars" id="chart" aria-label="Revenue, last 12 months"></div>
+  <div class="facts">
+    <div><b id="all">$0.00</b><span class="mute">All time</span></div>
+    <div><b id="mrr">$0.00</b><span class="mute">Lease income per month</span></div>
+    <div><b id="live">0</b><span class="mute">Projects live</span></div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" data-t="sales">Sales</button>
+    <button role="tab" data-t="leases">Leases</button>
+    <button role="tab" data-t="projects">Projects</button>
+  </div>
+  <p id="msg" role="status"></p>
+
+  <div id="p-sales">
+    <form id="f-sales">
+      <input name="amount" type="number" step="0.01" min="0" placeholder="Amount ($)" required>
+      <select name="source" aria-label="Source"><option>Square</option><option>PayPal</option><option>Cash</option><option>Fundraiser</option><option>Other</option></select>
+      <input name="sold_on" type="date" aria-label="Date" required>
+      <input name="note" placeholder="Note (optional)">
+      <button class="btn full">Log sale</button>
+    </form>
+    <div id="l-sales"></div>
+  </div>
+
+  <div id="p-leases" class="hidden">
+    <form id="f-leases">
+      <input name="module" placeholder="Module name" required>
+      <input name="customer" placeholder="Customer" required>
+      <input name="monthly_price" type="number" step="0.01" min="0" placeholder="Monthly price ($)" required>
+      <select name="status" aria-label="Status"><option>active</option><option>paused</option><option>ended</option></select>
+      <button class="btn full">Add lease</button>
+    </form>
+    <div id="l-leases"></div>
+  </div>
+
+  <div id="p-projects" class="hidden">
+    <form id="f-projects">
+      <input class="full" name="name" placeholder="Project name" required>
+      <select name="status" aria-label="Status"><option>idea</option><option>building</option><option>live</option><option>paused</option></select>
+      <input name="note" placeholder="Note (optional)">
+      <button class="btn full">Add project</button>
+    </form>
+    <div id="l-projects"></div>
+  </div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// Publishable key only. It is safe in a web page because every table is locked by Row Level Security.
+// Never put the secret key in this file.
+const SUPABASE_URL='https://swjintuqrlhaeuirjtzi.supabase.co';
+const SUPABASE_KEY='sb_publishable_-efA3ZV-uOJY2tk0_QGXVA_QN90_M6g';
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const $=s=>document.querySelector(s);
+const TABS=['sales','leases','projects'];
+let S={sales:[],leases:[],projects:[]};
+
+const el=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){n.startsWith('on')?e.addEventListener(n.slice(2),v):e.setAttribute(n,v)}e.append(...k);return e};
+const money=n=>'$'+Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const say=(m,bad)=>{const p=$('#msg');p.textContent=m;p.className=bad?'err':''};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const setToday=()=>{$('#f-sales [name=sold_on]').value=today()};
+
+function gate(on){$('#auth').classList.toggle('hidden',on);$('#app').classList.toggle('hidden',!on)}
+function tab(t){
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+  TABS.forEach(x=>$('#p-'+x).classList.toggle('hidden',x!==t));
+}
+
+async function load(){
+  const q=(t,o)=>db.from(t).select('*').order(o,{ascending:false}).limit(500);
+  const [a,b,c]=await Promise.all([q('sales','sold_on'),q('leases','created_at'),q('projects','created_at')]);
+  const err=a.error||b.error||c.error;
+  if(err)return say('Could not load your data: '+err.message+'. Have you run the setup SQL?',1);
+  S={sales:a.data,leases:b.data,projects:c.data};
+  say('');render();
+}
+async function del(t,id){
+  if(!confirm('Delete this entry?'))return;
+  const{error}=await db.from(t).delete().eq('id',id);
+  error?say(error.message,1):load();
+}
+async function upd(t,id,patch){
+  const{error}=await db.from(t).update(patch).eq('id',id);
+  error?say(error.message,1):load();
+}
+
+const xbtn=(t,id)=>el('button',{class:'x','aria-label':'Delete',onclick:()=>del(t,id)},'×');
+const sel=(opts,val,fn)=>{const s=el('select',{'aria-label':'Status',onchange:e=>fn(e.target.value)},...opts.map(o=>el('option',{},o)));s.value=val;return s};
+const rows=(id,items,build,empty)=>$(id).replaceChildren(...(items.length?items.map(build):[el('p',{class:'mute'},empty)]));
+
+function render(){
+  const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  const by={};let all=0;
+  for(const s of S.sales){const k=s.sold_on.slice(0,7);by[k]=(by[k]||0)+Number(s.amount);all+=Number(s.amount)}
+  const now=new Date(),ks=[];
+  for(let i=11;i>=0;i--)ks.push(key(new Date(now.getFullYear(),now.getMonth()-i,1)));
+  const v=ks.map(k=>by[k]||0),mx=Math.max(...v,1);
+
+  $('#month').textContent=money(v[11]);
+  $('#all').textContent=money(all);
+  $('#mrr').textContent=money(S.leases.filter(l=>l.status==='active').reduce((a,l)=>a+Number(l.monthly_price),0));
+  $('#live').textContent=S.projects.filter(p=>p.status==='live').length;
+  $('#chart').replaceChildren(...ks.map((k,i)=>el('div',{class:'bar',title:k+': '+money(v[i])},
+    el('i',{style:'height:'+Math.round(v[i]/mx*85)+'%'}),
+    el('span',{},'JFMAMJJASOND'[+k.slice(5)-1]))));
+
+  rows('#l-sales',S.sales,s=>el('div',{class:'row'},
+    el('div',{},el('b',{},money(s.amount)),el('small',{},[s.source,s.sold_on,s.note].filter(Boolean).join(', '))),
+    xbtn('sales',s.id)),'No sales yet. Log your first one above.');
+
+  rows('#l-leases',S.leases,l=>el('div',{class:'row'},
+    el('div',{},el('b',{},l.module),el('small',{},l.customer+', '+money(l.monthly_price)+' a month')),
+    sel(['active','paused','ended'],l.status,x=>upd('leases',l.id,{status:x})),
+    xbtn('leases',l.id)),'No leases yet. Add the first module you lease out.');
+
+  rows('#l-projects',S.projects,p=>el('div',{class:'row'},
+    el('div',{},el('b',{},p.name),p.note?el('small',{},p.note):''),
+    sel(['idea','building','live','paused'],p.status,x=>upd('projects',p.id,{status:x})),
+    xbtn('projects',p.id)),'No projects yet. Add what you are building.');
+}
+
+TABS.forEach(t=>$('#f-'+t).addEventListener('submit',async e=>{
+  e.preventDefault();
+  const f=e.target,row=Object.fromEntries(new FormData(f));
+  ['amount','monthly_price'].forEach(k=>{if(k in row)row[k]=Number(row[k])});
+  if(row.note==='')delete row.note;
+  const{error}=await db.from(t).insert(row);
+  if(error)return say(error.message,1);
+  f.reset();setToday();say('Saved.');load();
+}));
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.t)));
+
+$('#login').addEventListener('submit',async e=>{
+  e.preventDefault();$('#authmsg').textContent='';
+  const{error}=await db.auth.signInWithPassword({email:$('#em').value,password:$('#pw').value});
+  if(error)$('#authmsg').textContent=error.message;
+});
+$('#out').addEventListener('click',()=>db.auth.signOut());
+db.auth.onAuthStateChange((ev,s)=>{
+  gate(!!s);
+  if(s&&(ev==='INITIAL_SESSION'||ev==='SIGNED_IN'))setTimeout(load,0);
+  if(!s){S={sales:[],leases:[],projects:[]}}
+});
+
+tab('sales');setToday();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "Remix ThriftSnap",
+  "description": "Scan items in real-time to instantly identify high-value thrift finds and hidden treasures.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
